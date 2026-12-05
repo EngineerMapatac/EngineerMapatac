@@ -1,9 +1,13 @@
-name: Update GitHub Stats SVGs
+name: Update GitHub Stats SVG
 
 on:
   schedule:
     - cron: "0 2 * * *" # Runs daily at 02:00 UTC
-  workflow_dispatch: # Allows manual trigger from the Actions tab
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/user-statistician.yml"
+  workflow_dispatch: # Allows running manually from the Actions tab
 
 permissions:
   contents: write
@@ -13,28 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Generate GitHub Stats SVG
-        uses: stats-organization/github-readme-stats-action@v2
+      - name: Generate GitHub user stats SVG
+        uses: cicirello/user-statistician@v1
         with:
-          card: stats
-          options: username=${{ github.repository_owner }}&show_icons=true&include_all_commits=true&count_private=true&theme=default&hide_border=true
-          path: stats/github-stats.svg
-          token: ${{ secrets.STATS_TOKEN }}
-
-      - name: Generate Top Languages SVG
-        uses: stats-organization/github-readme-stats-action@v2
-        with:
-          card: top-langs
-          options: username=${{ github.repository_owner }}&layout=compact&theme=default&hide_border=true
-          path: stats/top-langs.svg
-          token: ${{ secrets.STATS_TOKEN }}
-
-      - name: Commit and push updated SVGs
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stats/github-stats.svg stats/top-langs.svg
-          git diff --cached --quiet || git commit -m "chore: update GitHub stats SVGs"
-          git push
+          colors: default
+          image-file: stats/userstats.svg
