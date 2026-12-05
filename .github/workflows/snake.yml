@@ -1,36 +1,40 @@
-name: Generate Snake
+name: Update GitHub Stats SVGs
 
 on:
   schedule:
-    # Run automatically every 12 hours
-    - cron: "0 */12 * * *"
-  workflow_dispatch:
-  push:
-    branches:
-      - main
+    - cron: "0 2 * * *" # Runs daily at 02:00 UTC
+  workflow_dispatch: # Allows manual trigger from the Actions tab
+
+permissions:
+  contents: write
 
 jobs:
-  generate:
+  generate-stats:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Generate snake animation
-        uses: Platane/snk@v3
+      - name: Generate GitHub Stats SVG
+        uses: stats-organization/github-readme-stats-action@v2
         with:
-          github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            dist/github-contribution-grid-snake.svg?step_duration_ms=500
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark&step_duration_ms=500
+          card: stats
+          options: username=${{ github.repository_owner }}&show_icons=true&include_all_commits=true&count_private=true&theme=default&hide_border=true
+          path: stats/github-stats.svg
+          token: ${{ secrets.STATS_TOKEN }}
 
-      - name: Push to output branch
-        uses: crazy-max/ghaction-github-pages@v4
+      - name: Generate Top Languages SVG
+        uses: stats-organization/github-readme-stats-action@v2
         with:
-          target_branch: output
-          build_dir: dist
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          card: top-langs
+          options: username=${{ github.repository_owner }}&layout=compact&theme=default&hide_border=true
+          path: stats/top-langs.svg
+          token: ${{ secrets.STATS_TOKEN }}
+
+      - name: Commit and push updated SVGs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stats/github-stats.svg stats/top-langs.svg
+          git diff --cached --quiet || git commit -m "chore: update GitHub stats SVGs"
+          git push
